@@ -4098,3 +4098,157 @@ ul.rd-menu-linha li button,
   padding: 4px 10px;
   font-weight: 600;
 }
+
+/* Decisões da loja (demonstração) */
+.rd-decisao {
+  margin: 16px 0;
+  padding: 0;
+  overflow: hidden;
+}
+.rd-decisao-topo {
+  padding: 22px 24px;
+  color: #fff;
+  background: linear-gradient(110deg, #142849, #243b76 70%, #473881);
+}
+.rd-decisao-topo h2 {
+  margin: 7px 0;
+  color: #fff;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.rd-decisao-topo small {
+  color: #c8e4ff;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+.rd-decisao-topo span {
+  font-size: 14px;
+}
+.rd-decisao-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 20px 24px 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rd-decisao-corpo > button {
+  align-self: flex-start;
+}
+.rd-decisao-corpo p,
+.rd-decisao-corpo h3 {
+  margin: 0;
+}
+.rd-decisao-corpo h3 {
+  font-size: 15px;
+}
+.rd-decisao-corpo small {
+  display: block;
+  color: #536581;
+  font-size: 13px;
+  font-weight: 400;
+}
+.rd-decisao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.rd-decisao-abas {
+  gap: 8px;
+}
+.rd-decisao-corpo a {
+  color: #204cbb;
+  text-decoration: underline;
+}
+.rd-decisao-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.rd-decisao-numeros > * {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f0f5ff;
+  font-size: 14px;
+  font-weight: 400;
+}
+.rd-decisao-numeros b {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.rd-decisao-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rd-line);
+}
+.rd-decisao-linha > span {
+  flex: 1;
+  min-width: 0;
+}
+.rd-decisao-linha > b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rd-decisao .ruim {
+  color: #b23428;
+}
+.rd-decisao .bom {
+  color: #007454;
+}
+.rd-decisao .vez {
+  color: #1d4ed8;
+}
+.rd-decisao .espera {
+  color: #536581;
+  font-weight: 400;
+}
+.rd-decisao-pedido select,
+.rd-decisao textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #183457;
+}
+.rd-decisao input[type="range"] {
+  width: 100%;
+  padding: 0;
+  accent-color: #315edf;
+}
+.rd-decisao-aviso {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f0f5ff;
+  overflow-wrap: anywhere;
+}
+.rd-decisao summary {
+  color: #254ba8;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rd-decisao-corpo .rd-decisao-nota {
+  color: #536581;
+  font-size: 13px;
+}
+.rd-decisao-parecer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  .rd-decisao-topo,
+  .rd-decisao-corpo {
+    padding: 16px;
+  }
+  .rd-decisao-linha {
+    flex-wrap: wrap;
+  }
+  .rd-decisao-linha > span {
+    flex-basis: 100%;
+  }
+}

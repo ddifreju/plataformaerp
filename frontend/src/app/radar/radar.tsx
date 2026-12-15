@@ -42,6 +42,7 @@ import Anuncios from "./anuncios";
 import Anunciar from "./anunciar";
 import Lojas from "./lojas";
 import DadosExemplo, { type EstadoExemplo } from "./exemplo";
+import Decisao from "./decisao";
 import Categorias from "./categorias";
 import Embalagens from "./embalagens";
 
@@ -880,6 +881,9 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
                   </div>
                 ))}
               </div>
+              {data.exemplo?.permitido && data.financeiroPermitido && can("DONO") && (
+                <Decisao pedidos={orders} produto={prod} resultado={resultados} />
+              )}
               <div className="rd-grid two">
                 <section className="rd-card">
                   <div className="rd-card-head">
@@ -2241,6 +2245,9 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "ia" && (
             <>
+              {data.exemplo?.permitido && data.financeiroPermitido && can("DONO") && (
+                <Decisao pedidos={orders} produto={prod} resultado={resultados} abrirIA />
+              )}
               <Chat />
               <section className="rd-card">
                 <div className="rd-card-head">

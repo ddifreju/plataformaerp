@@ -6,6 +6,19 @@
 
 ---
 
+## Demo para o CPQD (15/12/2026, branch `demo-cpqd-sebrae`)
+
+Painel **Decisões da loja** no Painel e no Radar AI (`frontend/src/app/radar/decisao.tsx`,
+contas em `frontend/src/lib/decisao.ts`): diagnóstico por produto e por venda, simulação de
+frete e desconto, pergunta pronta para a IA da lojista, fila da equipe e débito sem código.
+Aparece só na empresa de demonstração, para o DONO. Não grava, não chama IA e não muda o
+backend. A troca com a IA e a fila da equipe são simuladas.
+
+Testado na tela com servidor simulado. **Falta** abrir com o backend de verdade e a Casa Clara
+carregada, antes de publicar.
+
+---
+
 ## Onde paramos (14/09/2026)
 
 Sessão nova, um mês depois da anterior. Entre 14/08 e 14/09 nada mudou:
