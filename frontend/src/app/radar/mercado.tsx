@@ -35,6 +35,7 @@ type Referencia = {
 };
 
 type Props = {
+  simulador?: ReactNode;
   registros: Row[];
   produtos: Row[];
   anuncios: Row[];
@@ -73,6 +74,7 @@ function FonteNaoConectada({ titulo, texto }: { titulo: string; texto: string })
 }
 
 export default function Mercado({
+  simulador,
   registros,
   produtos,
   anuncios,
@@ -81,7 +83,7 @@ export default function Mercado({
   abrirModal,
   go,
 }: Props) {
-  const [aba, setAba] = useState<Aba>("visao");
+  const [aba, setAba] = useState<Aba>(simulador ? "sinais" : "visao");
   const [alvoPct, setAlvoPct] = useState("12");
   const [ignorados, setIgnorados] = useState<string[]>([]);
 
@@ -279,6 +281,7 @@ export default function Mercado({
     ),
     sinais: (
       <>
+        {simulador}
         <section className="rd-card rd-mercado-alvo">
           <label>
             Margem mínima desejada (%)

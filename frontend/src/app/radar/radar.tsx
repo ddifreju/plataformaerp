@@ -42,7 +42,7 @@ import Anuncios from "./anuncios";
 import Anunciar from "./anunciar";
 import Lojas from "./lojas";
 import DadosExemplo, { type EstadoExemplo } from "./exemplo";
-import Decisao from "./decisao";
+import Decisao, { useFluxo } from "./decisao";
 import Categorias from "./categorias";
 import Embalagens from "./embalagens";
 
@@ -165,7 +165,7 @@ const grupos: { id: string; rotulo: string; icone: string; itens: string[] }[] =
 ];
 const rodape = ["configuracoes", "guia"];
 const titles: Record<string, [string, string]> = {
-  visao: ["Sua operação, em um só lugar", "Acompanhe o que importa e encontre seu próximo passo."],
+  visao: ["Vendas e finanças", "Visão acumulada da loja"],
   missao: ["O que precisa de você", "Prioridades com contexto, responsáveis e ações."],
   produtos: [
     "Seu catálogo central",
@@ -246,6 +246,7 @@ function paginaDoEndereco() {
 }
 
 export default function Radar({ initialPage = "visao" }: { initialPage?: string }) {
+  const fluxo = useFluxo();
   const [data, setData] = useState<Data | null>(null),
     [page, setPage] = useState(() => paginaDoEndereco() || initialPage),
     [loading, setLoading] = useState(true),
@@ -313,6 +314,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
         setEditando(null);
         setVendo(null);
         setPage(p);
+
       }
     };
     window.addEventListener("popstate", voltar);
@@ -382,6 +384,8 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
     setEditando(null);
     setVendo(null);
     setPage(p);
+    document.querySelector(".rd-content")?.scrollTo(0,0);
+    window.scrollTo(0,0);
     setMenu(false);
     setNotice("");
     setError("");
@@ -510,6 +514,9 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
       </div>
     );
   if (!data) return <Login onLogin={refresh} />;
+  const painel = (aba:number) => data.exemplo?.permitido && data.financeiroPermitido && can("DONO")
+    ? <Decisao pedidos={orders} produto={prod} resultado={resultados} fluxo={fluxo} aba={aba} go={go} resumo={data.resumo} titulos={data.titulos} baixos={baixos.length} />
+    : null;
   const filtroProdutos = filtroProdutosSalvo ?? filtroInicial();
   const contextoFiltro = {
     produtos: cadastrados,
@@ -730,7 +737,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
                 <div className="rd-eyebrow">
                   RADAR ·{" "}
                   {page === "visao"
-                    ? "COMMERCE OPERATING SYSTEM"
+                    ? "PAINEL"
                     : nav.find((x) => x[0] === page)?.[1].toUpperCase()}
                 </div>
                 <h1>{(titles[page] ?? titles.relatorios)[0]}</h1>
@@ -802,7 +809,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
                   + Pedido local
                 </button>
               )}
-              {page === "visao" && <button onClick={() => go("guia")}>▷ Conhecer o Radar</button>}
+              {page === "visao" && <button onClick={()=>go("missao")}>Central de ações →</button>}
             </div>
           </div>
           {notice && (
@@ -821,31 +828,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "visao" && (
             <>
-              <div className="rd-welcome">
-                <div>
-                  <Badge>SEU DIA COM MAIS CLAREZA</Badge>
-                  <h2>
-                    Menos abas.
-                    <br />
-                    Mais controle da sua operação.
-                  </h2>
-                  <p>Do produto ao resultado, conecte cada etapa do seu trabalho.</p>
-                  <button onClick={() => go(products.length ? "missao" : "produtos")}>
-                    {products.length ? "Ver minhas prioridades" : "Começar pelo catálogo"} →
-                  </button>
-                </div>
-                <div className="rd-orbit">
-                  <div className="rd-orbit-ring">
-                    <span>◈</span>
-                    <span>▦</span>
-                    <span>✳</span>
-                    <span>▤</span>
-                  </div>
-                  <div className="rd-orbit-core">
-                    radar<span>commerce OS</span>
-                  </div>
-                </div>
-              </div>
+              {painel(0) ?? <>
               <div className="rd-kpis">
                 {(data.financeiroPermitido
                   ? [
@@ -881,9 +864,6 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
                   </div>
                 ))}
               </div>
-              {data.exemplo?.permitido && data.financeiroPermitido && can("DONO") && (
-                <Decisao pedidos={orders} produto={prod} resultado={resultados} />
-              )}
               <div className="rd-grid two">
                 <section className="rd-card">
                   <div className="rd-card-head">
@@ -938,6 +918,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
                   </div>
                 </section>
               </div>
+              </>}
               <DadosExemplo
                 estado={data.exemplo}
                 podeCarregar={can("DONO")}
@@ -1734,6 +1715,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "financeiro" && data.financeiroPermitido && (
             <>
+              {painel(4)}
               <div className="rd-kpis">
                 {[
                   ["Receita registrada", money(data.resumo.bruto)],
@@ -1963,6 +1945,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "missao" && (
             <>
+              {painel(3)}
               <div className="rd-grid two">
                 <section className="rd-card">
                   <div className="rd-card-head">
@@ -2234,6 +2217,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "mercado" && (
             <Mercado
+              simulador={painel(1)}
               registros={data.registros}
               produtos={products}
               anuncios={listings}
@@ -2245,9 +2229,7 @@ export default function Radar({ initialPage = "visao" }: { initialPage?: string 
           )}
           {page === "ia" && (
             <>
-              {data.exemplo?.permitido && data.financeiroPermitido && can("DONO") && (
-                <Decisao pedidos={orders} produto={prod} resultado={resultados} abrirIA />
-              )}
+              {painel(2)}
               <Chat />
               <section className="rd-card">
                 <div className="rd-card-head">

@@ -12,30 +12,27 @@ type Props = {
   pedidos: Row[];
   produto: (id: unknown) => Row | undefined;
   resultado: (pedido: Row) => number;
-  abrirIA?: boolean;
+  fluxo: ReturnType<typeof useFluxo>;
+  aba: number;
+  go: (p:string)=>void;
+  resumo: Record<string,string>;
+  titulos: Row[];
+  baixos: number;
 };
-
-const CUSTOS = ["preco", "frete", "custo_unitario", "comissao", "imposto", "ads", "embalagem", "desconto"];
-const ABAS = [
-  ["Diagnóstico", "Quais vendas merecem revisão hoje?"],
-  ["Simular promoção", "Posso dar desconto nesta venda?"],
-  ["Minha IA", "O que a sua IA acha desta conta?"],
-  ["Equipe", "Quem faz o quê agora?"],
-  ["Ajuste sem código", "E quando o débito vem sem o pedido?"],
-];
-
-const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString("pt-BR")}%`);
-
-export default function Decisao({ pedidos, produto, resultado, abrirIA = false }: Props) {
-  const [aba, setAba] = useState(abrirIA ? 2 : 0);
+export function useFluxo(){
   const [id, setId] = useState("");
   const [frete, setFrete] = useState(0);
   const [desconto, setDesconto] = useState(10);
   const [etapa, setEtapa] = useState(0);
   const [nota, setNota] = useState("");
-  const [copia, setCopia] = useState<"" | "ok" | "falhou">("");
   const [comprovante, setComprovante] = useState(false);
-
+  return {id,setId,frete,setFrete,desconto,setDesconto,etapa,setEtapa,nota,setNota,comprovante,setComprovante};
+}
+const CUSTOS = ["preco", "frete", "custo_unitario", "comissao", "imposto", "ads", "embalagem", "desconto"];
+const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString("pt-BR")}%`);
+export default function Decisao({ pedidos, produto, resultado, aba, fluxo, go, resumo, titulos, baixos }:Props) {
+  const {id,setId,frete,setFrete,desconto,setDesconto,etapa,setEtapa,nota,setNota,comprovante,setComprovante}=fluxo;
+  const [copia, setCopia] = useState<"" | "ok" | "falhou">("");
   const ativos = pedidos.filter((o) => !["CANCELADO", "DEVOLVIDO"].includes(str(o.estado)));
   // Pedido sem algum custo fica de fora (e é contado na tela) em vez de virar zero.
   const dados = ativos
@@ -132,72 +129,98 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
     ["Resultado", p.saldo],
   ];
 
+  const grupos = new Map<string, {v:number; n:number}>();
+  for (const x of dados) {
+    const canal = str(x.o.canal) || "Sem canal";
+    const g = grupos.get(canal) ?? {v:0,n:0};
+    grupos.set(canal,{v:g.v+x.venda,n:g.n+1});
+  }
+  const canais = [...grupos].sort((a,b)=>b[1].v-a[1].v);
+  const soma = (k:string) => dados.reduce((t,x)=>t+cents(x.o[k]),0);
+  const total = dados.reduce((t,x)=>t+x.venda,0);
+  const perdas = negativos.reduce((t,x)=>t+x.saldo,0);
+  const custos = [
+    {nome:"Mercadoria", valor:dados.reduce((t,x)=>t+cents(x.o.custo_unitario)*Number(x.o.quantidade),0), cor:"#265dd8"},
+    {nome:"Frete", valor:soma("frete"), cor:"#12a294"},
+    {nome:"Comissões", valor:soma("comissao"), cor:"#8860d2"},
+    {nome:"Publicidade", valor:soma("ads"), cor:"#eca547"},
+    {nome:"Imposto, embalagem e descontos",valor:soma("imposto")+soma("embalagem")+soma("desconto"),cor:"#8fa6c4"}
+  ];
+  const custo = custos.reduce((t,x)=>t+x.valor,0);
+  let pos=0;
+  const fatias=custos.map(x=>{const inicio=pos;pos+=100*x.valor/(custo||1);return x.cor+" "+inicio+"% "+pos+"%";});
+  const conta=(tipo:string)=>titulos.filter(t=>t.tipo===tipo && t.estado==="ABERTO").reduce((a,t)=>a+cents(t.valor),0);
+  const abrir=(i:number)=>{go(["visao","mercado","ia","missao","financeiro"][i]);};
+  if (aba===0) return <div className="op-view">
+    <style>{`
+      .op-view{font-variant-numeric:tabular-nums;color:#182945;--rule:#e2e8f1}
+      .op-view .overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:white;border:1px solid var(--rule);border-radius:15px;padding:19px 0;margin:0 0 16px}
+      .op-view .overview>div{padding:0 18px;border-right:1px solid var(--rule)}
+      .op-view .overview>div:last-child{border:0}
+      .op-view .overview b{display:block;font-size:clamp(19px,1.8vw,31px);line-height:1.55;letter-spacing:-.04em}
+      .op-view small{color:#536882;font-size:12px;display:block}
+      .op-view .pair{display:grid;grid-template-columns:1.08fr 1fr;gap:16px;margin-bottom:16px}
+      .op-view article{border:1px solid var(--rule);background:white;border-radius:15px;padding:19px;min-width:0}
+      .radar-app .op-view h2{font-size:17px;letter-spacing:-.3px;margin:0 0 3px}
+      .op-view .spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .op-view .track{height:8px;background:#eef3fc;border-radius:6px;overflow:hidden;margin-top:5px}
+      .op-view .track i{display:block;height:100%;border-radius:6px;background:#386ee8}
+      .op-view .chan{margin-top:15px;font-size:13px}
+      .op-view .ringbox{display:flex;align-items:center;gap:18px;margin-top:15px}
+      .op-view .ring{width:34%;max-width:145px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+      .op-view .hole{width:73%;aspect-ratio:1;background:white;border-radius:50%;display:grid;place-content:center;text-align:center}
+      .op-view .legend{flex:1;min-width:0;font-size:12px}
+      .op-view .legend .spread{padding:7px 0}
+      .op-view .legend b,.op-view .num{white-space:nowrap}
+      .op-view .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+      .op-view .entry{padding:12px 0;border-bottom:1px solid #edf0f4;font-size:13px}
+      .op-view .entry:last-child{border:0}
+      .op-view .red{color:#b13137}.op-view .green{color:#007664}
+      .radar-app .op-view .action{color:#234eb1;background:#eef4ff;border:0;font-size:13px;padding:7px 10px}
+      .op-view .action:hover{text-decoration:underline}
+      .op-view .flag{margin-top:12px;background:#fff4ee;color:#8a3822;padding:12px;border-radius:10px}
+      .op-view details{margin:10px 0 16px}.op-view summary{cursor:pointer;color:#34578b}
+      @media(max-width:1100px){.op-view .pair{grid-template-columns:1fr}.op-view .overview{grid-template-columns:1fr 1fr;gap:16px 0}}
+      @media(max-width:540px){.op-view .ringbox{display:block}.op-view .ring{margin:auto}.op-view .overview>div{padding:0 9px}.op-view .overview b{font-size:17px}.op-view .entry{flex-wrap:wrap}}
+    `}</style>
+    <div className="overview">
+      <div>Receita registrada<b>{centMoney(cents(resumo.bruto))}</b><small>Acumulado da loja</small></div>
+      <div>Resultado gerencial<b className={cents(resumo.resultado)<0?"red":"green"}>{centMoney(cents(resumo.resultado))}</b><small>Inclui despesas lançadas</small></div>
+      <div>A receber<b>{centMoney(conta("RECEBER"))}</b><small>Títulos em aberto</small></div>
+      <div>A pagar<b>{centMoney(conta("PAGAR"))}</b><small>Títulos em aberto</small></div>
+    </div>
+    <div className="pair">
+      <article><div className="spread"><h2>Vendas por canal</h2><button className="action" onClick={()=>go("pedidos")}>Pedidos →</button></div>
+        <small>{dados.length} pedidos analisados · Ticket médio {centMoney(Math.round(total/dados.length))}</small>
+        {canais.map(([canal,g])=><div className="chan" key={canal}><div className="spread"><span>{canal} · {g.n}</span><b>{centMoney(g.v)}</b></div><div className="track"><i style={{width:100*g.v/canais[0][1].v+"%"}}/></div></div>)}
+      </article>
+      <article><div className="spread"><h2>Custos das vendas</h2><button className="action" onClick={()=>abrir(4)}>Financeiro →</button></div>
+        <small>{centMoney(custo)} sobre {centMoney(total)} em vendas analisadas</small>
+        <div className="ringbox"><div className="ring" style={{background:custo>0?"conic-gradient("+fatias.join(",")+")":"#edf1f8"}}><div className="hole"><strong>{pct(percentual(custo,total))}</strong><small>das vendas</small></div></div>
+        <div className="legend">{custos.map(x=><div className="spread" key={x.nome}><span><i className="dot" style={{background:x.cor}}/>{x.nome}</span><b>{centMoney(x.valor)}</b></div>)}</div></div>
+      </article>
+    </div>
+    <div className="pair"><article><h2>Margem por produto</h2><small>Menores margens primeiro · Selecione para testar uma oferta</small>
+      {produtos.slice(0,5).map(x=><div className="spread entry" key={x.produtoId}><span>{x.nome}<small>{x.pedidos} pedidos · {x.negativos} com prejuízo</small></span>
+       <b className={x.saldo<0?"red num":"green num"}>{pct(percentual(x.saldo,x.receita))}</b>
+       <button className="action" onClick={()=>{escolher(str(dados.find(d=>d.produtoId===x.produtoId)?.o.id));abrir(1);}}>Simular</button></div>)}
+    </article><article><h2>Prioridades</h2>
+    <div className="flag spread"><div><strong>{negativos.length} vendas com prejuízo</strong><div>Perda somada de {centMoney(Math.abs(perdas))}</div></div>
+    <button className="action" onClick={()=>{escolher(str(dados[0].o.id));abrir(2);}}>Radar AI →</button></div>
+    <div className="spread entry"><span>{dados.filter(freteElevado).length} pedidos com frete elevado<small>Alerta de {ALERTA_FRETE}% da venda · conferir a tarifa</small></span><button className="action" onClick={()=>{escolher(str((dados.find(freteElevado)??p).o.id));abrir(1);}}>Mercado →</button></div>
+    <div className="spread entry"><span>{baixos} produtos no estoque mínimo<small>Estoque a custo · {centMoney(cents(resumo.estoque))}</small></span><button className="action" onClick={()=>go("estoque")}>Estoque →</button></div>
+    <div className="spread entry"><span>Devolução sem pedido identificado<small>Exercício separado · R$ 35,00</small></span><button className="action" onClick={()=>abrir(4)}>Investigar →</button></div>
+    <div className="spread entry"><span>Revisão da oferta<small>{etapa<4?"Próxima conferência · "+tarefas[etapa][0]:"Conferências concluídas"}</small></span><button className="action" onClick={()=>abrir(3)}>Ações →</button></div>
+    </article></div>
+    <details><summary>Como os valores foram calculados?</summary>Os totais no topo vêm do financeiro da loja. Gráficos e margens usam pedidos carregados com custo completo, antes das despesas gerais. Excluídos: {pedidos.length-ativos.length} cancelados ou devolvidos e {semDados} incompletos. O alerta de frete não comprova erro. Dados fictícios sem conciliação bancária.</details>
+  </div>;
   return (
     <section className="rd-card rd-decisao">
-      <div className="rd-decisao-topo">
-        <small>RADAR AI · DADOS FICTÍCIOS</small>
-        <h2>{aba === 0 && !negativos.length ? "Como está a margem dos pedidos?" : ABAS[aba][1]}</h2>
-        <span>
-          {dados.length} pedidos analisados
-          {semDados > 0 && ` · ${semDados} de fora por falta de custo`} · nada é gravado
-        </span>
+      <div style={{padding:"16px 20px 0"}}>
+        <small>DADOS DE EXEMPLO · SEM GRAVAÇÃO</small>
+        <h2>{["","Simular promoção","Revisar uma oferta com IA","Responsáveis pela revisão","Devolução sem pedido identificado"][aba]}</h2>
       </div>
       <div className="rd-decisao-corpo">
-        <div className="rd-decisao-acoes rd-decisao-abas">
-          {ABAS.map(([nome], i) => (
-            <button
-              type="button"
-              key={nome}
-              aria-pressed={aba === i}
-              className={aba === i ? "primary" : ""}
-              onClick={() => setAba(i)}
-            >
-              {nome}
-            </button>
-          ))}
-        </div>
-
-        {aba === 0 && (
-          <>
-            <div className="rd-decisao-numeros">
-              <div>
-                Vendas com prejuízo<b className={negativos.length ? "ruim" : "bom"}>{negativos.length}</b>
-              </div>
-              <div>
-                Soma das perdas
-                <b className={negativos.length ? "ruim" : "bom"}>
-                  {centMoney(negativos.reduce((a, x) => a + x.saldo, 0))}
-                </b>
-              </div>
-              <div>
-                Frete acima do alerta ({ALERTA_FRETE}%)<b>{dados.filter(freteElevado).length}</b>
-              </div>
-            </div>
-            <h3>Produtos que menos deixam margem</h3>
-            {produtos.slice(0, 4).map((x) => (
-              <div className="rd-decisao-linha" key={x.produtoId}>
-                <span>
-                  <strong>{x.nome}</strong>
-                  <small>
-                    {x.pedidos} {x.pedidos === 1 ? "pedido" : "pedidos"} · {x.negativos} com prejuízo ·
-                    margem {pct(percentual(x.saldo, x.receita))}
-                  </small>
-                </span>
-                <b className={x.saldo < 0 ? "ruim" : ""}>{centMoney(x.saldo)}</b>
-                <button
-                  type="button"
-                  aria-label={`Ver a pior venda de ${x.nome}`}
-                  onClick={() =>
-                    escolher(str(dados.find((d) => d.produtoId === x.produtoId)?.o.id))
-                  }
-                >
-                  Ver pior venda
-                </button>
-              </div>
-            ))}
-          </>
-        )}
-
         {aba !== 4 && (
           <label className="rd-decisao-pedido">
             Pedido em análise
@@ -211,8 +234,7 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
           </label>
         )}
 
-        {aba === 0 && (
-          <>
+        {aba === 1 && (<>
             <div className="rd-decisao-aviso">
               <strong>
                 {p.saldo < 0 ? "Esta venda perdeu " : "Esta venda deixou "}
@@ -259,12 +281,7 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
               Cancelados e devolvidos ficam de fora. Resultado gerencial, antes das despesas gerais da
               empresa.
             </p>
-            <button type="button" className="primary" onClick={() => setAba(1)}>
-              Simular uma promoção →
-            </button>
-          </>
-        )}
-
+          </>)}
         {aba === 1 && (
           <>
             <div className="rd-decisao-numeros">
@@ -313,8 +330,8 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
               Hipótese para uma nova venda igual. Comissão, imposto e os demais custos ficam como estão. O
               pedido original não muda.
             </p>
-            <button type="button" className="primary" onClick={() => setAba(2)}>
-              Comparar com minha IA →
+            <button type="button" className="primary" onClick={() => abrir(2)}>
+              Consultar o Radar AI →
             </button>
           </>
         )}
@@ -356,10 +373,10 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
               placeholder="Cole aqui a resposta da sua IA (opcional)"
             />
             <p className="rd-decisao-nota">
-              A troca é manual: o Radar não envia nada para esses serviços. Confira a resposta antes de agir.
+              Você escolhe se quer consultar uma IA externa. Os valores são fictícios e a troca é manual.
             </p>
-            <button type="button" className="primary" onClick={() => setAba(3)}>
-              Passar para a equipe →
+            <button type="button" className="primary" onClick={() => abrir(3)}>
+              Ver próximas ações →
             </button>
           </>
         )}
@@ -401,12 +418,12 @@ export default function Decisao({ pedidos, produto, resultado, abrirIA = false }
               >
                 {etapa === tarefas.length ? "Repetir" : `Simular conferência: ${tarefas[etapa][0]}`}
               </button>
-              <button type="button" onClick={() => setAba(4)}>
-                Ver ajuste sem código →
+              <button type="button" onClick={() => abrir(4)}>
+                Investigar devolução no Financeiro →
               </button>
             </div>
             <p className="rd-decisao-nota">
-              Fila simulada: ninguém é avisado e nada é publicado. Sair da tela descarta o ensaio.
+              Fila simulada: ninguém é avisado e nada é publicado. Recarregar a página descarta o ensaio.
             </p>
           </>
         )}
